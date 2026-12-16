@@ -123,11 +123,12 @@ def plot_backtest(returns: pd.DataFrame, path, title="Out-of-sample backtest", n
 
     # direct end labels, nudged apart in log space
     ends.sort()
+    gap = 0.04 * np.log(hi / lo)  # minimum label spacing, as a share of the log y-range
     placed = []
     for val, name in ends:
         y = np.log(val)
-        if placed and y - placed[-1] < 0.06:
-            y = placed[-1] + 0.06
+        if placed and y - placed[-1] < gap:
+            y = placed[-1] + gap
         placed.append(y)
         ax.annotate(f"{name}  ${val:,.2f}", (wealth.index[-1], np.exp(y)), xytext=(6, 0),
                     textcoords="offset points", fontsize=8, color=TEXT, va="center")
