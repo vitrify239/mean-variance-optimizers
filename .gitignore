@@ -1,5 +1,5 @@
 __pycache__/
 *.pyc
 .pytest_cache/
-data/*.csv
-results/
+# download cache from --download (the committed snapshot is data/etf_prices.csv)
+data/prices_*.csv

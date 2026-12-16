@@ -3,7 +3,8 @@
 
 Examples
 --------
-    python run.py                                   # SPY, EFA, AGG, GLD from Yahoo Finance
+    python run.py                                   # SPY, EFA, AGG, GLD from the bundled snapshot (offline)
+    python run.py --download                        # fresh prices from Yahoo Finance
     python run.py --tickers SPY TLT GLD VNQ --window 504 --rebalance 63 --cost-bps 5
     python run.py --csv my_prices.csv               # your own price file
     python run.py --synthetic                       # offline demo on simulated prices
@@ -36,6 +37,14 @@ from mvo.plotting import (
 )
 
 
+SNAPSHOT = Path(__file__).resolve().parent / "data" / "etf_prices.csv"
+
+
+def safe_name(name: str) -> str:
+    name = name.replace("λ", "lambda")
+    return "".join(ch if ch.isascii() and ch.isalnum() else "_" for ch in name)
+
+
 def parse_args():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--tickers", nargs="+", default=["SPY", "EFA", "AGG", "GLD"])
@@ -44,6 +53,8 @@ def parse_args():
     p.add_argument("--end", default=None)
     src = p.add_mutually_exclusive_group()
     src.add_argument("--csv", help="CSV of prices: date column + one column per ticker")
+    src.add_argument("--download", action="store_true",
+                     help="fetch fresh prices from Yahoo Finance instead of the bundled snapshot")
     src.add_argument("--synthetic", action="store_true", help="use simulated prices (offline)")
     p.add_argument("--window", type=int, default=756, help="estimation window, trading days (756 ≈ 3y)")
     p.add_argument("--rebalance", type=int, default=21, help="holding period, trading days (21 ≈ monthly)")
@@ -81,8 +92,11 @@ def main():
         prices = synthetic_prices(all_tickers, start=a.start, end=a.end or "2025-12-31")
         source = "SYNTHETIC simulated prices: illustrates the method, not real ETF performance"
     elif a.csv:
-        prices = load_csv(a.csv)[all_tickers]
+        prices = load_csv(a.csv)[all_tickers].loc[a.start : a.end]
         source = f"Source: {a.csv}"
+    elif not a.download and SNAPSHOT.exists() and set(all_tickers) <= set(load_csv(SNAPSHOT).columns):
+        prices = load_csv(SNAPSHOT)[all_tickers].loc[a.start : a.end]
+        source = f"Source: Yahoo Finance adjusted closes (snapshot data/etf_prices.csv)"
     else:
         prices = download_prices(all_tickers, a.start, a.end)
         source = "Source: Yahoo Finance adjusted closes"
@@ -119,7 +133,7 @@ def main():
     summary.to_csv(out / "summary.csv")
     bt.returns.to_csv(out / "oos_returns.csv")
     for name, w in bt.weights.items():
-        safe = "".join(ch if ch.isalnum() else "_" for ch in name)
+        safe = safe_name(name)
         w.to_csv(out / f"weights_{safe}.csv")
 
     table = fmt_table(summary)
@@ -154,7 +168,7 @@ def main():
     plot_backtest(bt.returns[shown], out / "backtest.png",
                   title=f"Out-of-sample walk-forward backtest ({oos_span})", note=note)
     for name in pick + ["Max Sharpe", "Min variance"]:
-        safe = "".join(ch if ch.isalnum() else "_" for ch in name)
+        safe = safe_name(name)
         plot_weights_over_time(bt.weights[name][tickers], out / f"weights_{safe}.png",
                                title=f"{name}: weights chosen at each rebalance", note=note)
 

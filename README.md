@@ -5,14 +5,38 @@ Long-only, fully-invested **mean-variance optimisation** across 4 ETFs (default
 aversion, then runs a **walk-forward out-of-sample backtest** against an
 **equal-weight** portfolio and **SPY**.
 
+## Results
+
+**→ Full write-up with all charts: [RESULTS.md](RESULTS.md)**
+
+Out of sample, from 2008-01 to 2026-12, with a 3-year rolling window, monthly
+rebalancing and 5 bps costs:
+
+| Strategy | CAGR | Volatility | Sharpe | Max drawdown |
+|:--|--:|--:|--:|--:|
+| MVO λ=2 | 12.2% | 17.8% | 0.73 | −34.6% |
+| MVO λ=10 | 7.9% | 11.6% | 0.71 | −21.7% |
+| Max Sharpe | 8.1% | 9.1% | **0.90** | −20.1% |
+| Min variance | 3.9% | 5.3% | 0.74 | −17.3% |
+| *Equal weight* | 6.9% | 11.6% | 0.64 | −32.1% |
+| *SPY* | 10.7% | 19.8% | 0.61 | −51.5% |
+
+![Out-of-sample backtest](results/backtest.png)
+
 ## Quick start
 
 ```bash
 pip install -r requirements.txt
-python run.py                 # downloads prices from Yahoo Finance (cached in data/)
-python run.py --synthetic     # offline demo on simulated prices
+python run.py                 # offline: uses the committed snapshot data/etf_prices.csv
+python run.py --download      # fetch fresh prices from Yahoo Finance (cached in data/)
+python run.py --synthetic     # simulated prices
 python -m pytest -q           # 132 tests
 ```
+
+`python run.py` needs no network access. It reproduces the committed `results/`
+byte for byte. The snapshot holds adjusted daily closes for SPY, EFA, AGG and GLD
+from 2005-01-03 to 2026-12-15. Tickers that aren't in the snapshot are downloaded
+automatically.
 
 The outputs go to `results/`:
 
@@ -31,8 +55,9 @@ The outputs go to `results/`:
 --tickers SPY EFA AGG GLD    universe (any number; exact solver up to 12 assets)
 --benchmark SPY              buy-and-hold benchmark
 --start 2005-01-01 --end ... date range
+--download                   fresh Yahoo Finance prices instead of the snapshot
 --csv prices.csv             your own prices (date column + one column per ticker)
---synthetic                  simulated prices, no network needed
+--synthetic                  simulated prices
 --window 756                 estimation window in trading days (≈ 3 years)
 --rebalance 21               holding period in trading days (≈ monthly)
 --lambdas 2 5 10 25          risk-aversion values to backtest
@@ -124,8 +149,10 @@ earlier weight and return unchanged.
   weights can add value that no fixed mix captures.
 * Sharpe ratios are computed with a constant `--rf`. For a precise excess-return
   Sharpe, supply a T-bill series instead.
-* Real backtests need adjusted prices. The Yahoo download uses `auto_adjust=True`
-  (dividends and splits). GLD starts in Nov 2004, so the default start is 2005.
+* Real backtests need adjusted prices. Both the snapshot and `--download` use Yahoo's
+  `auto_adjust=True` closes, adjusted for dividends and splits. GLD starts in Nov 2004,
+  so the default start is 2005. The snapshot is included for research and educational
+  reproducibility.
 * `--synthetic` data comes from a two-regime, fat-tailed simulation. It exists to
   exercise the pipeline and says nothing about how real ETFs perform. Every figure made
   from it is labelled as such.
@@ -140,5 +167,8 @@ mvo/metrics.py     Sharpe, Sortino, max drawdown, CAGR, summary table
 mvo/data.py        Yahoo download with CSV cache, CSV loader, synthetic generator
 mvo/plotting.py    figures
 run.py             command-line entry point
+data/etf_prices.csv  price snapshot used by default
+results/           committed outputs from `python run.py`
+RESULTS.md         write-up of the results
 tests/             pytest suite
 ```
