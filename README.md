@@ -135,7 +135,7 @@ earlier weight and return unchanged.
 
 ### Metrics
 
-* Sharpe: $\sqrt{252}\,\overline{r - r_f} / \operatorname{sd}(r - r_f)$, from daily returns
+* Sharpe: $\sqrt{252}\,\overline{r - r_f} / \mathrm{sd}(r - r_f)$, from daily returns
 * Max drawdown: $\min_t \left(V_t / \max_{s\le t} V_s - 1\right)$, measured from an initial $V_0 = 1$
 * Also reported: CAGR, Sortino, Calmar (CAGR / |MaxDD|), longest time under water, and
   one-way turnover per year
